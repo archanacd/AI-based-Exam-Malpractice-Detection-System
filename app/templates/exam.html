@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ exam.title }} - Online Exam{% endblock %}
+{% block content %}
+<div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+  <div>
+    <h2>{{ exam.title }}</h2>
+    <p style="color: var(--muted); font-size: 0.9rem;">AI Proctoring Active — Keep your face visible and eyes on the screen.</p>
+  </div>
+  <div style="font-size: 1.25rem; font-weight: 700; color: var(--primary);">
+    Time Remaining: <span id="timer">{{ exam.duration_minutes }}:00</span>
+  </div>
+</div>
+
+<div class="exam-layout">
+  <form id="examForm" method="POST" action="{{ url_for('student.submit_exam', exam_id=exam.id, session_id=exam_session_id) }}" class="card">
+    {% for q in questions %}
+      <div class="question-card">
+        <p style="font-weight: 600;">{{ loop.index }}. {{ q.question_text }}</p>
+        <label class="option-label">
+          <input type="radio" name="question_{{ q.id }}" value="A"> A. {{ q.option_a }}
+        </label>
+        <label class="option-label">
+          <input type="radio" name="question_{{ q.id }}" value="B"> B. {{ q.option_b }}
+        </label>
+        <label class="option-label">
+          <input type="radio" name="question_{{ q.id }}" value="C"> C. {{ q.option_c }}
+        </label>
+        <label class="option-label">
+          <input type="radio" name="question_{{ q.id }}" value="D"> D. {{ q.option_d }}
+        </label>
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem;">Submit Examination</button>
+  </form>
+
+  <aside class="card proctor-panel">
+    <h3 style="margin-bottom: 0.75rem;">Live AI Proctoring</h3>
+    <video id="webcam" autoplay playsinline muted></video>
+    <canvas id="captureCanvas" style="display: none;"></canvas>
+
+    <div style="margin-top: 0.75rem; font-size: 0.88rem;">
+      <div><strong>Camera Status:</strong> <span id="camStatus">Requesting permission...</span></div>
+      <div><strong>Detection Status:</strong> <span id="faceStatus">Initializing...</span></div>
+      <div><strong>Faces Detected:</strong> <span id="faceCount">-</span></div>
+      <div><strong>ML Risk Score:</strong> <span id="mlRisk">-</span></div>
+    </div>
+
+    <h4 style="margin-top: 1rem; font-size: 0.92rem;">Suspicious Activity Alerts</h4>
+    <div id="alertLog" class="alert-log">
+      <p style="color: var(--muted);">No alerts detected.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.EXAM_CONFIG = {
+    sessionId: {{ exam_session_id }},
+    durationMinutes: {{ exam.duration_minutes }},
+    studentName: {{ session.get('full_name', '')|tojson }},
+    examTitle: {{ exam.title|tojson }},
+    analyzeUrl: "{{ url_for('proctoring.analyze_frame') }}",
+    eventUrl: "{{ url_for('proctoring.log_client_event') }}"
+  };
+</script>
+<script src="{{ url_for('static', filename='js/proctoring.js') }}"></script>
+{% endblock %}

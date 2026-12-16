@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - AI Exam Proctoring System{% endblock %}
+{% block content %}
+<h2 style="margin-bottom: 1rem;">Administrator Dashboard</h2>
+
+<div class="grid-4">
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.total_students }}</div>
+    <div class="stat-label">Registered Students</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.total_sessions }}</div>
+    <div class="stat-label">Exam Sessions</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.total_alerts }}</div>
+    <div class="stat-label">Suspicious Events</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color: var(--danger);">{{ stats.high_risk_sessions }}</div>
+    <div class="stat-label">High-Risk Sessions</div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+    <h3>All Student Results</h3>
+    <a href="{{ url_for('admin.export_results_csv', q=search_q, exam_id=exam_id, status=status_filter) }}" class="btn btn-primary">Download CSV</a>
+  </div>
+
+  <form method="GET" action="{{ url_for('admin.dashboard') }}" style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; align-items: end;">
+    <div style="flex: 1; min-width: 200px;">
+      <label for="q" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Search Student (Name or Email)</label>
+      <input type="text" id="q" name="q" value="{{ search_q }}" placeholder="e.g. Jane or jane@university.edu" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div style="min-width: 180px;">
+      <label for="exam_id" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Examination</label>
+      <select id="exam_id" name="exam_id" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+        <option value="">All Examinations</option>
+        {% for ex in exams %}
+          <option value="{{ ex.id }}" {% if exam_id == ex.id|string %}selected{% endif %}>{{ ex.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="min-width: 160px;">
+      <label for="status" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Completion Status</label>
+      <select id="status" name="status" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+        <option value="">All Statuses</option>
+        <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+        <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+      </select>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div style="overflow-x: auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Student Name</th>
+          <th>Email</th>
+          <th>Examination</th>
+          <th>Obtained Marks</th>
+          <th>Total Marks</th>
+          <th>Percentage</th>
+          <th>Status</th>
+          <th>Alerts</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in all_results %}
+          <tr>
+            <td>{{ r.full_name }}</td>
+            <td>{{ r.email }}</td>
+            <td>{{ r.exam_title }}</td>
+            <td>{{ r.score }}</td>
+            <td>{{ r.total_questions }}</td>
+            <td><strong>{{ r.percentage }}%</strong></td>
+            <td>{{ r.status|replace('_', ' ')|title }}</td>
+            <td>
+              <span class="badge {% if r.alert_count > 3 %}badge-high{% elif r.alert_count > 0 %}badge-medium{% else %}badge-low{% endif %}">
+                {{ r.alert_count }}
+              </span>
+            </td>
+            <td>
+              <a href="{{ url_for('admin.session_detail', session_id=r.id) }}" class="btn btn-outline" style="padding: 0.3rem 0.7rem; font-size: 0.85rem;">View Details</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="9" style="text-align: center; color: var(--muted);">No student results match the selected criteria.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="margin-bottom: 1rem;">Create New Examination</h3>
+  <form method="POST" action="{{ url_for('admin.create_exam') }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; align-items: end;">
+    <div>
+      <label for="title" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Title</label>
+      <input type="text" id="title" name="title" required placeholder="e.g. Data Structures Quiz" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="description" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Description</label>
+      <input type="text" id="description" name="description" required placeholder="Short exam description" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="duration_minutes" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Duration (mins)</label>
+      <input type="number" id="duration_minutes" name="duration_minutes" value="15" min="1" required style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <label for="total_marks" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Total Marks</label>
+      <input type="number" id="total_marks" name="total_marks" value="10" min="1" required style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Create Exam</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h3 style="margin-bottom: 1rem;">Examinations (Question Management)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Questions</th>
+        <th>Duration</th>
+        <th>Total Marks</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ex in exams %}
+        <tr>
+          <td>{{ ex.title }}</td>
+          <td>{{ ex.question_count }}</td>
+          <td>{{ ex.duration_minutes }} mins</td>
+          <td>{{ ex.total_marks }}</td>
+          <td>
+            <span class="badge {% if ex.is_published %}badge-low{% else %}badge-medium{% endif %}">
+              {{ "Published" if ex.is_published else "Draft" }}
+            </span>
+          </td>
+          <td style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            <a href="{{ url_for('admin.exam_questions', exam_id=ex.id) }}" class="btn btn-outline" style="padding: 0.3rem 0.7rem; font-size: 0.85rem;">Manage Questions</a>
+            <form method="POST" action="{{ url_for('admin.toggle_publish', exam_id=ex.id) }}" style="display: inline;">
+              <button type="submit" class="btn {% if ex.is_published %}btn-outline{% else %}btn-primary{% endif %}" style="padding: 0.3rem 0.7rem; font-size: 0.85rem;">
+                {{ "Unpublish" if ex.is_published else "Publish" }}
+              </button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="6" style="text-align: center; color: var(--muted);">No examinations found.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3 style="margin-bottom: 1rem;">Student Examination Reports</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Student</th>
+        <th>Student ID</th>
+        <th>Exam</th>
+        <th>Score</th>
+        <th>Alerts</th>
+        <th>Screenshots</th>
+        <th>Window Switches</th>
+        <th>Risk Score</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in sessions %}
+        <tr>
+          <td>{{ s.full_name }}</td>
+          <td>{{ s.student_id }}</td>
+          <td>{{ s.exam_title }}</td>
+          <td>{{ s.score }} / {{ s.total_questions }}</td>
+          <td>{{ s.alert_count }}</td>
+          <td>{{ s.screenshot_count }}</td>
+          <td>{{ s.window_switch_count }}</td>
+          <td>
+            <span class="badge {% if s.risk_score >= 50 %}badge-high{% elif s.risk_score >= 20 %}badge-medium{% else %}badge-low{% endif %}">
+              {{ "%.0f"|format(s.risk_score) }}%
+            </span>
+          </td>
+          <td>{{ s.status|replace('_', ' ')|title }}</td>
+          <td><a href="{{ url_for('admin.session_detail', session_id=s.id) }}" class="btn btn-outline" style="padding: 0.3rem 0.7rem; font-size: 0.85rem;">View Logs</a></td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--muted);">No exam sessions recorded yet.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+    <h3>AI Suspicious Activity Timeline ({{ tl_total }} events)</h3>
+  </div>
+
+  <form method="GET" action="{{ url_for('admin.dashboard') }}" style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; align-items: end;">
+    <div style="flex: 1; min-width: 170px;">
+      <label for="tl_student" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Student</label>
+      <input type="text" id="tl_student" name="tl_student" value="{{ tl_student }}" placeholder="Name or Student ID" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div style="min-width: 160px;">
+      <label for="tl_exam_id" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Examination</label>
+      <select id="tl_exam_id" name="tl_exam_id" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+        <option value="">All Examinations</option>
+        {% for ex in exams %}
+          <option value="{{ ex.id }}" {% if tl_exam_id == ex.id|string %}selected{% endif %}>{{ ex.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="min-width: 180px;">
+      <label for="tl_event_type" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Event Type</label>
+      <select id="tl_event_type" name="tl_event_type" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+        <option value="">All Event Types</option>
+        {% for et in ['EXAM_STARTED', 'EXAM_COMPLETED', 'STUDENT_ABSENT', 'MULTIPLE_FACES', 'HEAD_MOVEMENT', 'GAZE_DEVIATION', 'SCREENSHOT_ATTEMPT', 'EXAM_WINDOW_LOST_FOCUS', 'EXAM_WINDOW_FOCUS_RESTORED', 'EXAM_TAB_HIDDEN', 'EXAM_TAB_VISIBLE'] %}
+          <option value="{{ et }}" {% if tl_event_type == et %}selected{% endif %}>{{ et|replace('_', ' ')|title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="min-width: 150px;">
+      <label for="tl_date" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Date</label>
+      <input type="date" id="tl_date" name="tl_date" value="{{ tl_date }}" style="width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px;">
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary">Filter Timeline</button>
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div style="overflow-x: auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Student</th>
+          <th>Examination</th>
+          <th>Event Type</th>
+          <th>Description</th>
+          <th>History</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in timeline_events %}
+          <tr>
+            <td style="white-space: nowrap;">{{ ev.timestamp[:19]|replace('T', ' ') }}</td>
+            <td>{{ ev.student_name }} ({{ ev.student_id }})</td>
+            <td>{{ ev.exam_title }}</td>
+            <td>
+              <span class="badge {% if ev.level == 'review' %}badge-high{% elif ev.level == 'warning' %}badge-medium{% else %}badge-low{% endif %}">
+                {{ ev.event_type|replace('_', ' ')|title }}
+              </span>
+            </td>
+            <td>{{ ev.description }}</td>
+            <td>
+              <a href="{{ url_for('admin.session_detail', session_id=ev.session_id) }}" class="btn btn-outline" style="padding: 0.25rem 0.6rem; font-size: 0.82rem;">View History</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align: center; color: var(--muted);">No examination activity recorded yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if tl_total_pages > 1 %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
+      <span style="font-size: 0.88rem; color: var(--muted);">Page {{ tl_page }} of {{ tl_total_pages }}</span>
+      <div style="display: flex; gap: 0.5rem;">
+        {% if tl_page > 1 %}
+          <a href="{{ url_for('admin.dashboard', tl_student=tl_student, tl_exam_id=tl_exam_id, tl_event_type=tl_event_type, tl_date=tl_date, tl_page=tl_page-1) }}" class="btn btn-outline">Previous</a>
+        {% endif %}
+        {% if tl_page < tl_total_pages %}
+          <a href="{{ url_for('admin.dashboard', tl_student=tl_student, tl_exam_id=tl_exam_id, tl_event_type=tl_event_type, tl_date=tl_date, tl_page=tl_page+1) }}" class="btn btn-outline">Next</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3 style="margin-bottom: 1rem;">Recent Suspicious Activity Logs</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Timestamp</th>
+        <th>Student</th>
+        <th>Event Type</th>
+        <th>Severity</th>
+        <th>Details</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ev in recent_events %}
+        <tr>
+          <td>{{ ev.timestamp[:19]|replace('T', ' ') }}</td>
+          <td>{{ ev.full_name }} ({{ ev.student_id }})</td>
+          <td>{{ ev.event_type|replace('_', ' ')|title }}</td>
+          <td><span class="badge badge-{{ ev.severity }}">{{ ev.severity|upper }}</span></td>
+          <td>{{ ev.details }}</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="5" style="text-align: center; color: var(--muted);">No suspicious events logged yet.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ exam.title }} - Question Management{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h2>{{ exam.title }} — Question Management</h2>
+      <p style="color: var(--muted); font-size: 0.9rem;">
+        Questions: {{ questions|length }} &nbsp;|&nbsp; Duration: {{ exam.duration_minutes }} mins &nbsp;|&nbsp;
+        Total Marks: {{ exam.total_marks }} &nbsp;|&nbsp;
+        Status: <strong>{{ "Published" if exam.is_published else "Draft" }}</strong>
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <form method="POST" action="{{ url_for('admin.toggle_publish', exam_id=exam.id) }}" style="display: inline;">
+        <button type="submit" class="btn {% if exam.is_published %}btn-outline{% else %}btn-primary{% endif %}">
+          {{ "Unpublish" if exam.is_published else "Publish Exam" }}
+        </button>
+      </form>
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="margin-bottom: 1rem;">Add New Question</h3>
+  <form method="POST" action="{{ url_for('admin.add_question', exam_id=exam.id) }}">
+    <div class="form-group">
+      <label for="question_text">Question Text</label>
+      <input type="text" id="question_text" name="question_text" required placeholder="Enter the multiple-choice question">
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="option_a">Option A</label>
+        <input type="text" id="option_a" name="option_a" required>
+      </div>
+      <div class="form-group">
+        <label for="option_b">Option B</label>
+        <input type="text" id="option_b" name="option_b" required>
+      </div>
+      <div class="form-group">
+        <label for="option_c">Option C</label>
+        <input type="text" id="option_c" name="option_c" required>
+      </div>
+      <div class="form-group">
+        <label for="option_d">Option D</label>
+        <input type="text" id="option_d" name="option_d" required>
+      </div>
+    </div>
+    <div class="form-group" style="max-width: 220px;">
+      <label for="correct_option">Correct Answer</label>
+      <select id="correct_option" name="correct_option" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;">
+        <option value="A">Option A</option>
+        <option value="B">Option B</option>
+        <option value="C">Option C</option>
+        <option value="D">Option D</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Add Question</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3 style="margin-bottom: 1rem;">Original Question Set &amp; Preview ({{ questions|length }})</h3>
+  {% for q in questions %}
+    <div class="question-card">
+      <div style="display: flex; justify-content: space-between; align-items: start; gap: 1rem;">
+        <p style="font-weight: 600;">{{ loop.index }}. (ID: {{ q.id }}) {{ q.question_text }}</p>
+        <form method="POST" action="{{ url_for('admin.delete_question', question_id=q.id) }}" onsubmit="return confirm('Delete this question?');">
+          <button type="submit" class="btn btn-danger" style="padding: 0.3rem 0.7rem; font-size: 0.82rem;">Delete</button>
+        </form>
+      </div>
+      <ul style="list-style: none; margin-top: 0.5rem; padding-left: 0.5rem;">
+        <li><strong>A.</strong> {{ q.option_a }}</li>
+        <li><strong>B.</strong> {{ q.option_b }}</li>
+        <li><strong>C.</strong> {{ q.option_c }}</li>
+        <li><strong>D.</strong> {{ q.option_d }}</li>
+      </ul>
+      <p style="margin-top: 0.4rem; font-size: 0.88rem; color: var(--success);">
+        <strong>Correct Answer:</strong> {{ q.correct_option }}
+      </p>
+
+      <details style="margin-top: 0.6rem;">
+        <summary style="cursor: pointer; color: var(--primary); font-size: 0.88rem; font-weight: 600;">Edit Question</summary>
+        <form method="POST" action="{{ url_for('admin.edit_question', question_id=q.id) }}" style="margin-top: 0.75rem;">
+          <div class="form-group">
+            <label>Question Text</label>
+            <input type="text" name="question_text" value="{{ q.question_text }}" required>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label>Option A</label><input type="text" name="option_a" value="{{ q.option_a }}" required></div>
+            <div class="form-group"><label>Option B</label><input type="text" name="option_b" value="{{ q.option_b }}" required></div>
+            <div class="form-group"><label>Option C</label><input type="text" name="option_c" value="{{ q.option_c }}" required></div>
+            <div class="form-group"><label>Option D</label><input type="text" name="option_d" value="{{ q.option_d }}" required></div>
+          </div>
+          <div class="form-group" style="max-width: 220px;">
+            <label>Correct Answer</label>
+            <select name="correct_option" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;">
+              {% for opt in ['A', 'B', 'C', 'D'] %}
+                <option value="{{ opt }}" {% if q.correct_option == opt %}selected{% endif %}>Option {{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </form>
+      </details>
+    </div>
+  {% else %}
+    <p style="color: var(--muted);">No questions added yet. Use the form above to add questions.</p>
+  {% endfor %}
+</div>
+{% endblock %}

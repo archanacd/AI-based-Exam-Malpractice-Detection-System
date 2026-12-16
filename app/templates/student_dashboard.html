@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard - AI Exam Proctoring System{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Available Examinations</h2>
+  <p style="color: var(--muted); margin-bottom: 1rem;">Select an examination below. Webcam access is required for AI proctoring.</p>
+  <div class="grid-2">
+    {% for exam in exams %}
+      <div class="card" style="margin-bottom: 0;">
+        <h3>{{ exam.title }}</h3>
+        <p style="color: var(--muted); font-size: 0.9rem; margin: 0.5rem 0;">{{ exam.description }}</p>
+        <p style="font-size: 0.85rem; margin-bottom: 1rem;">
+          <strong>Questions:</strong> {{ exam.question_count }} &nbsp;|&nbsp;
+          <strong>Duration:</strong> {{ exam.duration_minutes }} mins
+        </p>
+        <a href="{{ url_for('student.take_exam', exam_id=exam.id) }}" class="btn btn-primary">Start Exam</a>
+      </div>
+    {% else %}
+      <p>No examinations available.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>My Examination History</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Exam</th>
+        <th>Status</th>
+        <th>Score</th>
+        <th>Proctoring Alerts</th>
+        <th>Started At</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in past_sessions %}
+        <tr>
+          <td>{{ s.exam_title }}</td>
+          <td>{{ s.status|replace('_', ' ')|title }}</td>
+          <td>{{ s.score }} / {{ s.total_questions }}</td>
+          <td>
+            <span class="badge {% if s.alert_count > 3 %}badge-high{% elif s.alert_count > 0 %}badge-medium{% else %}badge-low{% endif %}">
+              {{ s.alert_count }}
+            </span>
+          </td>
+          <td>{{ s.start_time[:19]|replace('T', ' ') }}</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="5" style="text-align: center; color: var(--muted);">You have not taken any exams yet.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
