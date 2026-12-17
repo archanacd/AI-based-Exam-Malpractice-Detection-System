@@ -98,9 +98,12 @@ def init_db():
         db.execute("ALTER TABLE exams ADD COLUMN is_published INTEGER NOT NULL DEFAULT 1")
 
     cols = [row["name"] for row in db.execute("PRAGMA table_info(exam_sessions)").fetchall()]
+
     if "question_order" not in cols:
         db.execute("ALTER TABLE exam_sessions ADD COLUMN question_order TEXT")
 
+    if "camera_verified_at" not in cols:
+        db.execute("ALTER TABLE exam_sessions ADD COLUMN camera_verified_at TEXT")
     now = datetime.utcnow().isoformat()
 
     # Seed default admin if not present

@@ -1,68 +1,153 @@
+
 {% extends "base.html" %}
 {% block title %}{{ exam.title }} - Online Exam{% endblock %}
+
 {% block content %}
-<div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-  <div>
-    <h2>{{ exam.title }}</h2>
-    <p style="color: var(--muted); font-size: 0.9rem;">AI Proctoring Active — Keep your face visible and eyes on the screen.</p>
-  </div>
-  <div style="font-size: 1.25rem; font-weight: 700; color: var(--primary);">
-    Time Remaining: <span id="timer">{{ exam.duration_minutes }}:00</span>
-  </div>
+
+<div class="card">
+  <h2>{{ exam.title }}</h2>
+  <p style="color: var(--muted);">
+    AI Proctoring Active — Keep your face visible and eyes on the screen.
+  </p>
 </div>
 
-<div class="exam-layout">
-  <form id="examForm" method="POST" action="{{ url_for('student.submit_exam', exam_id=exam.id, session_id=exam_session_id) }}" class="card">
-    {% for q in questions %}
+<!-- CAMERA VERIFICATION SCREEN -->
+<div id="cameraGate" class="card" style="max-width:650px; margin: 1.5rem auto; text-align:center;">
+  <h2>Camera Verification Required</h2>
+
+  <p id="cameraMessage">
+    Please allow camera access and ensure your webcam is working before starting the examination.
+  </p>
+
+  <video id="webcam"
+         autoplay
+         playsinline
+         muted
+         style="width:100%; max-width:480px; border-radius:12px; background:#111;">
+  </video>
+
+  <canvas id="captureCanvas" style="display:none;"></canvas>
+
+  <p>
+    <strong>Camera Status:</strong>
+    <span id="camStatus">Waiting for camera permission...</span>
+  </p>
+
+  <button type="button" id="retryCamera" class="btn btn-primary">
+    Enable / Retry Camera
+  </button>
+
+  <button type="button" id="startExam" class="btn btn-primary"
+          disabled style="opacity:0.5; margin-left:8px;">
+    Start Examination
+  </button>
+</div>
+
+<!-- EXAM AREA: HIDDEN UNTIL CAMERA VERIFICATION -->
+<div id="examArea" style="display:none;">
+
+  <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <h3>Examination in Progress</h3>
+
+    <div style="font-size:1.25rem; font-weight:700; color:var(--primary);">
+      Time Remaining:
+      <span id="timer">{{ exam.duration_minutes }}:00</span>
+    </div>
+  </div>
+
+  <div id="cameraWarning" class="card"
+       style="display:none; border:2px solid #dc2626; color:#dc2626;">
+    <h3>Camera Disconnected!</h3>
+    <p>Your examination is paused. Reconnect your camera to continue.</p>
+    <button type="button" id="reconnectCamera" class="btn btn-primary">
+      Reconnect Camera
+    </button>
+  </div>
+
+  <div class="exam-layout">
+
+    <form id="examForm" method="POST"
+          action="{{ url_for('student.submit_exam', exam_id=exam.id, session_id=exam_session_id) }}"
+          class="card">
+
+      {% for q in questions %}
       <div class="question-card">
-        <p style="font-weight: 600;">{{ loop.index }}. {{ q.question_text }}</p>
+        <p style="font-weight:600;">
+          {{ loop.index }}. {{ q.question_text }}
+        </p>
+
         <label class="option-label">
-          <input type="radio" name="question_{{ q.id }}" value="A"> A. {{ q.option_a }}
+          <input type="radio" name="question_{{ q.id }}" value="A">
+          A. {{ q.option_a }}
         </label>
+
         <label class="option-label">
-          <input type="radio" name="question_{{ q.id }}" value="B"> B. {{ q.option_b }}
+          <input type="radio" name="question_{{ q.id }}" value="B">
+          B. {{ q.option_b }}
         </label>
+
         <label class="option-label">
-          <input type="radio" name="question_{{ q.id }}" value="C"> C. {{ q.option_c }}
+          <input type="radio" name="question_{{ q.id }}" value="C">
+          C. {{ q.option_c }}
         </label>
+
         <label class="option-label">
-          <input type="radio" name="question_{{ q.id }}" value="D"> D. {{ q.option_d }}
+          <input type="radio" name="question_{{ q.id }}" value="D">
+          D. {{ q.option_d }}
         </label>
       </div>
-    {% endfor %}
-    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem;">Submit Examination</button>
-  </form>
+      {% endfor %}
 
-  <aside class="card proctor-panel">
-    <h3 style="margin-bottom: 0.75rem;">Live AI Proctoring</h3>
-    <video id="webcam" autoplay playsinline muted></video>
-    <canvas id="captureCanvas" style="display: none;"></canvas>
+      <button type="submit" id="submitExam" class="btn btn-primary"
+              style="width:100%; padding:0.85rem;">
+        Submit Examination
+      </button>
+    </form>
 
-    <div style="margin-top: 0.75rem; font-size: 0.88rem;">
-      <div><strong>Camera Status:</strong> <span id="camStatus">Requesting permission...</span></div>
-      <div><strong>Detection Status:</strong> <span id="faceStatus">Initializing...</span></div>
-      <div><strong>Faces Detected:</strong> <span id="faceCount">-</span></div>
-      <div><strong>ML Risk Score:</strong> <span id="mlRisk">-</span></div>
-    </div>
+    <aside class="card proctor-panel">
+      <h3>Live AI Proctoring</h3>
 
-    <h4 style="margin-top: 1rem; font-size: 0.92rem;">Suspicious Activity Alerts</h4>
-    <div id="alertLog" class="alert-log">
-      <p style="color: var(--muted);">No alerts detected.</p>
-    </div>
-  </aside>
+      <div>
+        <strong>Detection Status:</strong>
+        <span id="faceStatus">Waiting...</span>
+      </div>
+
+      <div>
+        <strong>Faces Detected:</strong>
+        <span id="faceCount">-</span>
+      </div>
+
+      <div>
+        <strong>ML Risk Score:</strong>
+        <span id="mlRisk">-</span>
+      </div>
+
+      <h4>Suspicious Activity Alerts</h4>
+
+      <div id="alertLog" class="alert-log">
+        <p style="color:var(--muted);">No alerts detected.</p>
+      </div>
+    </aside>
+
+  </div>
 </div>
+
 {% endblock %}
 
 {% block scripts %}
+
 <script>
-  window.EXAM_CONFIG = {
+window.EXAM_CONFIG = {
     sessionId: {{ exam_session_id }},
     durationMinutes: {{ exam.duration_minutes }},
     studentName: {{ session.get('full_name', '')|tojson }},
     examTitle: {{ exam.title|tojson }},
     analyzeUrl: "{{ url_for('proctoring.analyze_frame') }}",
-    eventUrl: "{{ url_for('proctoring.log_client_event') }}"
-  };
+    eventUrl: "{{ url_for('proctoring.log_client_event') }}",
+    verifyUrl: "{{ url_for('student.verify_camera', exam_id=exam.id, session_id=exam_session_id) }}"
+};
 </script>
+
 <script src="{{ url_for('static', filename='js/proctoring.js') }}"></script>
+
 {% endblock %}
