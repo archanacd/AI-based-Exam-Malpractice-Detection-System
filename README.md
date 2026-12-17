@@ -36,6 +36,7 @@ A complete web application built with **Python, Flask, OpenCV, MediaPipe, scikit
 4. **Open in your browser:**
    Navigate to `http://127.0.0.1:5000`
 
-## Default Admin Credentials
-- **Email:** `admin@exam.edu`
-- **Password:** `admin123`
+## Administrator Account
+
+The administrator password is configured securely
+using the ADMIN_PASSWORD environment variable.
