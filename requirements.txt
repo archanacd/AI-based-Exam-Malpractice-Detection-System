@@ -5,3 +5,4 @@ mediapipe==0.10.35
 numpy==2.2.3
 scikit-learn==1.6.1
 Pillow==11.1.0
+gunicorn==23.0.0

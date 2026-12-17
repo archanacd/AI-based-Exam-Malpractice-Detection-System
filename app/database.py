@@ -104,14 +104,27 @@ def init_db():
     now = datetime.utcnow().isoformat()
 
     # Seed default admin if not present
-    admin = db.execute("SELECT id FROM users WHERE email = ?", ("admin@exam.edu",)).fetchone()
+    admin = db.execute(
+        "SELECT id FROM users WHERE email = ?",
+        ("admin@exam.edu",)
+    ).fetchone()
+
     if not admin:
+        admin_password = os.environ.get("ADMIN_PASSWORD")
+        if not admin_password:
+            raise RuntimeError("ADMIN_PASSWORD environment variable is required.")
+
         db.execute(
             """
             INSERT INTO users (full_name, email, password_hash, role, student_id, created_at)
             VALUES (?, ?, ?, 'admin', 'ADMIN-001', ?)
             """,
-            ("System Administrator", "admin@exam.edu", generate_password_hash("admin123"), now),
+            (
+                "System Administrator",
+                "admin@exam.edu",
+                generate_password_hash(admin_password),
+                now,
+            ),
         )
 
     # Seed sample exam and questions if none exist
