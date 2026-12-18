@@ -11,18 +11,15 @@
   </p>
 </div>
 
-<!-- CAMERA VERIFICATION SCREEN -->
-<div id="cameraGate" class="card" style="max-width:650px; margin: 1.5rem auto; text-align:center;">
+<!-- CAMERA VERIFICATION -->
+<div id="cameraGate" class="card" style="max-width:650px; margin:1.5rem auto; text-align:center;">
   <h2>Camera Verification Required</h2>
 
   <p id="cameraMessage">
-    Please allow camera access and ensure your webcam is working before starting the examination.
+    Please allow camera access and ensure your webcam is working before starting.
   </p>
 
-  <video id="webcam"
-         autoplay
-         playsinline
-         muted
+  <video id="webcam" autoplay playsinline muted
          style="width:100%; max-width:480px; border-radius:12px; background:#111;">
   </video>
 
@@ -43,7 +40,7 @@
   </button>
 </div>
 
-<!-- EXAM AREA: HIDDEN UNTIL CAMERA VERIFICATION -->
+<!-- EXAM AREA -->
 <div id="examArea" style="display:none;">
 
   <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
@@ -107,6 +104,15 @@
     <aside class="card proctor-panel">
       <h3>Live AI Proctoring</h3>
 
+      <div id="liveCameraContainer" style="margin-bottom:1rem;">
+        <h4>Live Webcam Preview</h4>
+      </div>
+
+      <div>
+        <strong>Student:</strong>
+        <span id="proctorStudentName"></span>
+      </div>
+
       <div>
         <strong>Detection Status:</strong>
         <span id="faceStatus">Waiting...</span>
@@ -118,7 +124,17 @@
       </div>
 
       <div>
-        <strong>ML Risk Score:</strong>
+        <strong>Head Direction:</strong>
+        <span id="headDirection">Waiting...</span>
+      </div>
+
+      <div>
+        <strong>Mouth Movement:</strong>
+        <span id="mouthMovement">Waiting...</span>
+      </div>
+
+      <div>
+        <strong>Risk Indicator:</strong>
         <span id="mlRisk">-</span>
       </div>
 

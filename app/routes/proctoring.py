@@ -3,9 +3,11 @@ import traceback
 from datetime import datetime
 
 from flask import Blueprint, current_app, jsonify, request, session
+
 from app.database import get_db
 from app.routes.auth import login_required
 from app.services.proctor_ai import ProctorAI
+
 
 proctoring_bp = Blueprint("proctoring", __name__, url_prefix="/api/proctor")
 
@@ -59,7 +61,10 @@ def analyze_frame():
         }), 400
 
     try:
-        result = get_proctor_ai().analyze_frame(frame_data)
+        result = get_proctor_ai().analyze_frame(
+            frame_data,
+            session_id=session_id
+        )
 
     except ValueError as exc:
         traceback.print_exc()
@@ -85,21 +90,58 @@ def analyze_frame():
 
     now_dt = datetime.utcnow()
     now = now_dt.isoformat()
+
+    # Verify camera only after successful AI processing
+    # and detection of at least one face.
+    if (
+        isinstance(result, dict)
+        and isinstance(result.get("face_count"), (int, float))
+        and result.get("face_count", 0) >= 1
+        and result.get("face_status") not in (
+            "CAMERA_UNAVAILABLE",
+            "FRAME_NOT_RECEIVED",
+            "FRAME_DECODE_ERROR",
+            "DETECTION_ERROR",
+        )
+    ):
+        db.execute(
+            """
+            UPDATE exam_sessions
+            SET camera_verified_at = ?
+            WHERE id = ?
+              AND user_id = ?
+              AND camera_verified_at IS NULL
+              AND status = 'in_progress'
+            """,
+            (now, session_id, session["user_id"]),
+        )
+        db.commit()
+
     logged_any = False
 
     if result.get("face_status") == "CAMERA_UNAVAILABLE":
         _consecutive_absent[session_id] = 0
+
     elif result.get("face_count", 0) == 0:
         _consecutive_absent[session_id] = (
             _consecutive_absent.get(session_id, 0) + 1
         )
+
     else:
         _consecutive_absent[session_id] = 0
 
     for alert in result.get("alerts", []):
 
+        if not isinstance(alert, dict):
+            continue
+
+        event_type = alert.get("event_type")
+
+        if not event_type:
+            continue
+
         if (
-            alert["event_type"] == "student_absent"
+            event_type == "student_absent"
             and _consecutive_absent.get(session_id, 0) < 2
         ):
             continue
@@ -111,7 +153,7 @@ def analyze_frame():
             WHERE session_id = ? AND event_type = ?
             ORDER BY id DESC LIMIT 1
             """,
-            (session_id, alert["event_type"]),
+            (session_id, event_type),
         ).fetchone()
 
         if recent:
@@ -121,7 +163,7 @@ def analyze_frame():
                 if (now_dt - last_dt).total_seconds() < 10:
                     continue
 
-            except ValueError:
+            except (ValueError, TypeError):
                 pass
 
         db.execute(
@@ -134,10 +176,10 @@ def analyze_frame():
             (
                 session_id,
                 session["user_id"],
-                alert["event_type"],
-                alert["severity"],
-                alert["details"],
-                alert["confidence"],
+                event_type,
+                alert.get("severity", "low"),
+                alert.get("details", "Suspicious activity detected"),
+                alert.get("confidence", 0.0),
                 now,
             ),
         )
@@ -239,7 +281,7 @@ def log_client_event():
                     "debounced": True
                 }), 200
 
-        except ValueError:
+        except (ValueError, TypeError):
             pass
 
     db.execute(

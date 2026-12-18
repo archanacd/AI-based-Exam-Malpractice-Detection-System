@@ -1,228 +1,305 @@
+
 import base64
 import logging
-import os
-import pickle
+import threading
+from collections import deque
+
 import cv2
+import mediapipe as mp
 import numpy as np
-from sklearn.ensemble import RandomForestClassifier
 
 logger = logging.getLogger(__name__)
 
 
 class ProctorAI:
-    """Real-time AI proctoring engine using OpenCV and scikit-learn."""
+    """Webcam proctoring using MediaPipe Face Mesh and OpenCV."""
 
-    def __init__(self, model_path: str):
-        self.model_path = model_path
+    def __init__(self, model_path=None):
         self.face_cascade = cv2.CascadeClassifier(
             cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
         )
-        self.face_cascade_alt = cv2.CascadeClassifier(
-            cv2.data.haarcascades + "haarcascade_frontalface_alt2.xml"
+
+        self.clahe = cv2.createCLAHE(
+            clipLimit=2.0,
+            tileGridSize=(8, 8)
         )
-        self.face_cascade_alt1 = cv2.CascadeClassifier(
-            cv2.data.haarcascades + "haarcascade_frontalface_alt.xml"
+
+        self.face_mesh = mp.solutions.face_mesh.FaceMesh(
+            static_image_mode=True,
+            max_num_faces=5,
+            refine_landmarks=True,
+            min_detection_confidence=0.5
         )
-        self.eye_cascade = cv2.CascadeClassifier(
-            cv2.data.haarcascades + "haarcascade_eye.xml"
-        )
-        self.clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-        self.classifier = self._load_or_train_model()
 
-    def _load_or_train_model(self):
-        """Load the trained ML classifier or train a baseline RandomForest model."""
-        if os.path.exists(self.model_path):
-            with open(self.model_path, "rb") as f:
-                return pickle.load(f)
-
-        os.makedirs(os.path.dirname(self.model_path), exist_ok=True)
-        rng = np.random.default_rng(42)
-
-        # Features: [face_count, head_offset_x, head_offset_y, eye_count]
-        normal_samples = np.column_stack([
-            np.ones(300),
-            rng.uniform(0.0, 0.15, 300),
-            rng.uniform(0.0, 0.15, 300),
-            rng.integers(1, 3, 300),
-        ])
-        normal_labels = np.zeros(300, dtype=int)
-
-        absent_samples = np.column_stack([
-            np.zeros(80),
-            rng.uniform(0.0, 0.1, 80),
-            rng.uniform(0.0, 0.1, 80),
-            np.zeros(80),
-        ])
-        multi_face_samples = np.column_stack([
-            rng.integers(2, 4, 80),
-            rng.uniform(0.0, 0.3, 80),
-            rng.uniform(0.0, 0.3, 80),
-            rng.integers(2, 5, 80),
-        ])
-        head_turn_samples = np.column_stack([
-            np.ones(80),
-            rng.uniform(0.28, 0.5, 80),
-            rng.uniform(0.25, 0.5, 80),
-            rng.integers(0, 2, 80),
-        ])
-        gaze_samples = np.column_stack([
-            np.ones(80),
-            rng.uniform(0.1, 0.25, 80),
-            rng.uniform(0.1, 0.25, 80),
-            np.zeros(80),
-        ])
-
-        X = np.vstack([normal_samples, absent_samples, multi_face_samples, head_turn_samples, gaze_samples])
-        y = np.concatenate([normal_labels, np.ones(320, dtype=int)])
-
-        clf = RandomForestClassifier(n_estimators=100, random_state=42)
-        clf.fit(X, y)
-
-        with open(self.model_path, "wb") as f:
-            pickle.dump(clf, f)
-
-        return clf
+        self.lock = threading.RLock()
+        self.session_states = {}
 
     @staticmethod
-    def _decode_frame(image_data_url: str):
-        """Decode a base64 data URL into an OpenCV BGR image."""
+    def _decode_frame(image_data_url):
         if "," in image_data_url:
             image_data_url = image_data_url.split(",", 1)[1]
+
         img_bytes = base64.b64decode(image_data_url)
         np_arr = np.frombuffer(img_bytes, np.uint8)
+
         return cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
 
-    def analyze_frame(self, image_data_url: str) -> dict:
-        """Analyze a webcam frame and return real detection results and ML risk prediction."""
-        frame = self._decode_frame(image_data_url)
-        if frame is None:
-            raise ValueError("Invalid image frame received.")
+    def _get_state(self, session_id):
+        key = str(session_id or "default")
 
-        img_h, img_w, _ = frame.shape
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        mean_val = float(np.mean(gray))
-        min_val = int(np.min(gray))
-        max_val = int(np.max(gray))
-        std_val = float(np.std(gray))
+        if key not in self.session_states:
+            self.session_states[key] = {
+                "mouth_history": deque(maxlen=8),
+                "last_head_direction": "CENTER",
+            }
 
-        print(
-            f"[PROCTOR AI] Decoded frame: {img_w}x{img_h} | mean={mean_val:.1f} min={min_val} max={max_val} std={std_val:.2f}",
-            flush=True,
+        return self.session_states[key]
+
+    @staticmethod
+    def _estimate_head_direction(landmarks, width, height):
+        """
+        Estimate head orientation from facial landmarks.
+        Angles are approximate behavioural indicators, not proof.
+        """
+
+        indices = [1, 152, 33, 263, 61, 291]
+
+        image_points = np.array([
+            [
+                landmarks[i].x * width,
+                landmarks[i].y * height
+            ]
+            for i in indices
+        ], dtype=np.float64)
+
+        model_points = np.array([
+            (0.0, 0.0, 0.0),
+            (0.0, -63.6, -12.5),
+            (-43.3, 32.7, -26.0),
+            (43.3, 32.7, -26.0),
+            (-28.9, -28.9, -24.1),
+            (28.9, -28.9, -24.1)
+        ], dtype=np.float64)
+
+        focal_length = float(width)
+        camera_matrix = np.array([
+            [focal_length, 0, width / 2],
+            [0, focal_length, height / 2],
+            [0, 0, 1]
+        ], dtype=np.float64)
+
+        distortion = np.zeros((4, 1))
+
+        success, rotation_vector, _ = cv2.solvePnP(
+            model_points,
+            image_points,
+            camera_matrix,
+            distortion,
+            flags=cv2.SOLVEPNP_ITERATIVE
         )
 
-        # Save one frame locally for visual inspection
-        try:
-            debug_path = os.path.join(os.path.dirname(self.model_path), "..", "instance", "last_debug_frame.jpg")
-            os.makedirs(os.path.dirname(debug_path), exist_ok=True)
-            cv2.imwrite(debug_path, frame)
-        except Exception:
-            pass
+        if not success:
+            return "UNKNOWN", 0.0, 0.0
 
-        # Do not classify a blank/uniform camera frame as student absence
-        if std_val < 4.0:
+        rotation_matrix, _ = cv2.Rodrigues(rotation_vector)
+        angles = cv2.RQDecomp3x3(rotation_matrix)[0]
+
+        pitch = float(angles[0])
+        yaw = float(angles[1])
+
+        if yaw > 18:
+            direction = "RIGHT"
+        elif yaw < -18:
+            direction = "LEFT"
+        elif pitch > 15:
+            direction = "DOWN"
+        elif pitch < -15:
+            direction = "UP"
+        else:
+            direction = "CENTER"
+
+        return direction, yaw, pitch
+
+    @staticmethod
+    def _mouth_ratio(landmarks):
+        """
+        Calculate approximate mouth opening ratio.
+        This detects mouth movement, not actual speech.
+        """
+
+        upper = landmarks[13]
+        lower = landmarks[14]
+        left = landmarks[61]
+        right = landmarks[291]
+
+        vertical = np.linalg.norm([
+            upper.x - lower.x,
+            upper.y - lower.y
+        ])
+
+        horizontal = np.linalg.norm([
+            left.x - right.x,
+            left.y - right.y
+        ])
+
+        if horizontal < 0.0001:
+            return 0.0
+
+        return float(vertical / horizontal)
+
+    def analyze_frame(self, image_data_url, session_id=None):
+        frame = self._decode_frame(image_data_url)
+
+        if frame is None:
+            raise ValueError("Invalid webcam frame received.")
+
+        height, width, _ = frame.shape
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+        if float(np.std(gray)) < 4.0:
             return {
                 "face_count": 0,
                 "face_status": "CAMERA_UNAVAILABLE",
+                "head_direction": "UNKNOWN",
                 "head_offset_x": 0.0,
                 "head_offset_y": 0.0,
                 "eye_count": 0,
+                "mouth_ratio": 0.0,
                 "ml_risk_probability": 0.0,
                 "ml_suspicious": False,
-                "alerts": [],
+                "alerts": []
             }
 
-        # Test raw grayscale first, then CLAHE-enhanced grayscale
-        faces_default_raw = self.face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=3, minSize=(30, 30))
-        faces_alt2_raw = self.face_cascade_alt.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=3, minSize=(30, 30)) if not self.face_cascade_alt.empty() else ()
-        faces_alt1_raw = self.face_cascade_alt1.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=3, minSize=(30, 30)) if not self.face_cascade_alt1.empty() else ()
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
-        print(
-            f"[PROCTOR AI] Raw gray counts -> default={len(faces_default_raw)} alt2={len(faces_alt2_raw)} alt1={len(faces_alt1_raw)}",
-            flush=True,
+        with self.lock:
+            results = self.face_mesh.process(rgb)
+
+            state = self._get_state(session_id)
+
+        mesh_faces = (
+            results.multi_face_landmarks
+            if results.multi_face_landmarks
+            else []
         )
 
-        faces = faces_default_raw if len(faces_default_raw) > 0 else (faces_alt2_raw if len(faces_alt2_raw) > 0 else faces_alt1_raw)
-
-        if len(faces) == 0:
-            proc_gray = cv2.convertScaleAbs(gray, alpha=1.6, beta=35) if mean_val < 60.0 else gray
-            gray_eq = self.clahe.apply(proc_gray)
-            faces_default_eq = self.face_cascade.detectMultiScale(gray_eq, scaleFactor=1.1, minNeighbors=2, minSize=(30, 30))
-            faces_alt2_eq = self.face_cascade_alt.detectMultiScale(gray_eq, scaleFactor=1.1, minNeighbors=2, minSize=(30, 30)) if not self.face_cascade_alt.empty() else ()
-            faces_alt1_eq = self.face_cascade_alt1.detectMultiScale(gray_eq, scaleFactor=1.1, minNeighbors=2, minSize=(30, 30)) if not self.face_cascade_alt1.empty() else ()
-            print(
-                f"[PROCTOR AI] Enhanced gray counts -> default={len(faces_default_eq)} alt2={len(faces_alt2_eq)} alt1={len(faces_alt1_eq)}",
-                flush=True,
+        # Use Haar detection as a fallback if Face Mesh finds no face.
+        if not mesh_faces:
+            enhanced = self.clahe.apply(gray)
+            fallback_faces = self.face_cascade.detectMultiScale(
+                enhanced,
+                scaleFactor=1.1,
+                minNeighbors=3,
+                minSize=(30, 30)
             )
-            faces = faces_default_eq if len(faces_default_eq) > 0 else (faces_alt2_eq if len(faces_alt2_eq) > 0 else faces_alt1_eq)
-
-        face_count = int(len(faces))
-        print(f"[PROCTOR AI] OpenCV detected faces={face_count}", flush=True)
-
-        if face_count == 0:
-            face_status = "NO_FACE_DETECTED"
-        elif face_count == 1:
-            face_status = "FACE_DETECTED"
+            face_count = len(fallback_faces)
         else:
-            face_status = "MULTIPLE_FACES_DETECTED"
+            face_count = len(mesh_faces)
 
         alerts = []
+        head_direction = "UNKNOWN"
         head_offset_x = 0.0
         head_offset_y = 0.0
+        mouth_ratio = 0.0
         eye_count = 0
 
         if face_count == 0:
+            face_status = "NO_FACE_DETECTED"
+
             alerts.append({
                 "event_type": "student_absent",
                 "severity": "high",
-                "details": "No face detected in webcam frame.",
-                "confidence": 0.95,
+                "details": "No face detected in the webcam frame.",
+                "confidence": 0.95
             })
+
         elif face_count > 1:
+            face_status = "MULTIPLE_FACES_DETECTED"
+
             alerts.append({
                 "event_type": "multiple_faces",
                 "severity": "high",
-                "details": f"Multiple faces ({face_count}) detected in frame.",
-                "confidence": 0.92,
+                "details": (
+                    f"{face_count} faces detected in the webcam frame."
+                ),
+                "confidence": 0.92
             })
 
-        if face_count >= 1:
-            x, y, w, h = faces[0]
-            face_cx = (x + w / 2.0) / img_w
-            face_cy = (y + h / 2.0) / img_h
-            head_offset_x = abs(face_cx - 0.5)
-            head_offset_y = abs(face_cy - 0.5)
+        else:
+            face_status = "FACE_DETECTED"
 
-            if head_offset_x > 0.25 or head_offset_y > 0.25:
+        if mesh_faces:
+            landmarks = mesh_faces[0].landmark
+
+            head_direction, yaw, pitch = (
+                self._estimate_head_direction(
+                    landmarks,
+                    width,
+                    height
+                )
+            )
+
+            nose = landmarks[1]
+            head_offset_x = abs(float(nose.x) - 0.5)
+            head_offset_y = abs(float(nose.y) - 0.5)
+
+            if head_direction not in ("CENTER", "UNKNOWN"):
                 alerts.append({
-                    "event_type": "head_movement",
+                    "event_type": "head_direction",
                     "severity": "medium",
-                    "details": f"Significant head movement/off-center position (dx={head_offset_x:.2f}, dy={head_offset_y:.2f}).",
-                    "confidence": 0.85,
+                    "details": (
+                        f"Student head direction estimated as "
+                        f"{head_direction} "
+                        f"(yaw={yaw:.1f}, pitch={pitch:.1f})."
+                    ),
+                    "confidence": 0.80
                 })
 
-            roi_gray = gray[y : y + h, x : x + w]
-            eyes = self.eye_cascade.detectMultiScale(roi_gray, scaleFactor=1.1, minNeighbors=5, minSize=(20, 20))
-            eye_count = int(len(eyes))
+            # Approximate mouth movement tracking.
+            mouth_ratio = self._mouth_ratio(landmarks)
 
-            if eye_count == 0:
-                alerts.append({
-                    "event_type": "gaze_deviation",
-                    "severity": "medium",
-                    "details": "Eyes not detected looking at screen (gaze deviation).",
-                    "confidence": 0.80,
-                })
+            with self.lock:
+                state["mouth_history"].append(mouth_ratio)
 
-        features = np.array([[face_count, head_offset_x, head_offset_y, eye_count]])
-        ml_prob = float(self.classifier.predict_proba(features)[0][1])
-        ml_suspicious = bool(ml_prob >= 0.65)
+                history = list(state["mouth_history"])
+
+            if len(history) >= 5:
+                mouth_variation = max(history) - min(history)
+
+                if mouth_variation > 0.08 and mouth_ratio > 0.12:
+                    alerts.append({
+                        "event_type": "possible_speaking",
+                        "severity": "medium",
+                        "details": (
+                            "Repeated mouth movement detected. "
+                            "Possible speaking activity; manual review "
+                            "is recommended."
+                        ),
+                        "confidence": 0.70
+                    })
+
+        # A transparent heuristic indicator, not a trained or validated
+        # malpractice probability. The legacy response key is retained
+        # for compatibility with the existing frontend.
+        risk_score = 0.0
+
+        for alert in alerts:
+            if alert["severity"] == "high":
+                risk_score += 0.45
+            elif alert["severity"] == "medium":
+                risk_score += 0.20
+
+        risk_score = min(risk_score, 1.0)
 
         return {
-            "face_count": face_count,
+            "face_count": int(face_count),
             "face_status": face_status,
+            "head_direction": head_direction,
             "head_offset_x": round(head_offset_x, 3),
             "head_offset_y": round(head_offset_y, 3),
             "eye_count": eye_count,
-            "ml_risk_probability": round(ml_prob, 3),
-            "ml_suspicious": ml_suspicious,
-            "alerts": alerts,
+            "mouth_ratio": round(mouth_ratio, 3),
+            "ml_risk_probability": round(risk_score, 3),
+            "ml_suspicious": bool(risk_score >= 0.45),
+            "alerts": alerts
         }

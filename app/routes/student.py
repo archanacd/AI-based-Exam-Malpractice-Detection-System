@@ -1,13 +1,10 @@
-
 import json
 import random
 from datetime import datetime
-
 from flask import (
     Blueprint, flash, redirect, render_template,
     request, session, url_for, jsonify
 )
-
 from app.database import get_db
 from app.routes.auth import login_required
 
@@ -54,8 +51,7 @@ def dashboard():
 @student_bp.route("/exam/<int:exam_id>")
 @login_required(role="student")
 def take_exam(exam_id):
-    """Create or resume an examination session."""
-
+    """Start or resume an online examination with AI proctoring."""
     db = get_db()
 
     exam = db.execute(
@@ -75,7 +71,7 @@ def take_exam(exam_id):
         WHERE exam_id = ?
         ORDER BY id ASC
         """,
-        (exam_id,)
+        (exam_id,),
     ).fetchall()
 
     if not questions:
@@ -86,13 +82,10 @@ def take_exam(exam_id):
 
     existing_session = db.execute(
         """
-        SELECT id, question_order
-        FROM exam_sessions
-        WHERE user_id = ?
-          AND exam_id = ?
-          AND status = 'in_progress'
-        ORDER BY id DESC
-        LIMIT 1
+        SELECT id, question_order FROM exam_sessions
+        WHERE user_id = ? AND exam_id = ?
+        AND status = 'in_progress'
+        ORDER BY id DESC LIMIT 1
         """,
         (session["user_id"], exam_id),
     ).fetchone()
@@ -100,18 +93,14 @@ def take_exam(exam_id):
     if existing_session and existing_session["question_order"]:
         session_id = existing_session["id"]
         ordered_ids = json.loads(existing_session["question_order"])
-
     else:
         ordered_ids = [q["id"] for q in questions]
 
         last_session = db.execute(
             """
-            SELECT question_order
-            FROM exam_sessions
-            WHERE exam_id = ?
-              AND question_order IS NOT NULL
-            ORDER BY id DESC
-            LIMIT 1
+            SELECT question_order FROM exam_sessions
+            WHERE exam_id = ? AND question_order IS NOT NULL
+            ORDER BY id DESC LIMIT 1
             """,
             (exam_id,),
         ).fetchone()
@@ -130,7 +119,6 @@ def take_exam(exam_id):
 
         if existing_session:
             session_id = existing_session["id"]
-
             db.execute(
                 """
                 UPDATE exam_sessions
@@ -139,7 +127,6 @@ def take_exam(exam_id):
                 """,
                 (order_json, session_id),
             )
-
         else:
             cursor = db.execute(
                 """
@@ -153,10 +140,9 @@ def take_exam(exam_id):
                     exam_id,
                     datetime.utcnow().isoformat(),
                     len(questions),
-                    order_json,
+                    order_json
                 ),
             )
-
             session_id = cursor.lastrowid
 
         db.commit()
@@ -181,21 +167,13 @@ def take_exam(exam_id):
 )
 @login_required(role="student")
 def verify_camera(exam_id, session_id):
-    """Record successful browser camera verification."""
-
-    data = request.get_json(silent=True) or {}
-
-    if data.get("camera_active") is not True:
-        return jsonify({
-            "verified": False,
-            "error": "A working camera is required."
-        }), 400
+    """Verify that server-side AI face detection has succeeded."""
 
     db = get_db()
 
     exam_session = db.execute(
         """
-        SELECT id, status
+        SELECT id, status, camera_verified_at
         FROM exam_sessions
         WHERE id = ?
           AND exam_id = ?
@@ -207,25 +185,21 @@ def verify_camera(exam_id, session_id):
     if not exam_session or exam_session["status"] != "in_progress":
         return jsonify({
             "verified": False,
-            "error": "Invalid or completed examination session."
+            "message": "Invalid or completed examination session."
         }), 400
 
-    now = datetime.utcnow().isoformat()
-
-    db.execute(
-        """
-        UPDATE exam_sessions
-        SET camera_verified_at = ?
-        WHERE id = ?
-        """,
-        (now, session_id),
-    )
-
-    db.commit()
+    if not exam_session["camera_verified_at"]:
+        return jsonify({
+            "verified": False,
+            "message": (
+                "Face detection is not yet verified. "
+                "Please keep your face visible and try again."
+            )
+        }), 400
 
     return jsonify({
         "verified": True,
-        "message": "Camera verification successful."
+        "message": "Camera and AI face verification successful."
     }), 200
 
 
@@ -241,11 +215,8 @@ def submit_exam(exam_id, session_id):
 
     exam_session = db.execute(
         """
-        SELECT *
-        FROM exam_sessions
-        WHERE id = ?
-          AND exam_id = ?
-          AND user_id = ?
+        SELECT * FROM exam_sessions
+        WHERE id = ? AND exam_id = ? AND user_id = ?
         """,
         (session_id, exam_id, session["user_id"]),
     ).fetchone()
@@ -258,15 +229,12 @@ def submit_exam(exam_id, session_id):
         flash("This examination has already been submitted.", "info")
         return redirect(url_for("student.dashboard"))
 
-    # Require camera verification before accepting submission.
     if not exam_session["camera_verified_at"]:
         flash(
-            "Camera verification is required before submitting the examination.",
+            "Camera and AI face verification is required before submission.",
             "danger"
         )
-        return redirect(
-            url_for("student.take_exam", exam_id=exam_id)
-        )
+        return redirect(url_for("student.take_exam", exam_id=exam_id))
 
     questions = db.execute(
         """
@@ -288,11 +256,7 @@ def submit_exam(exam_id, session_id):
             score += 1
 
     events = db.execute(
-        """
-        SELECT severity
-        FROM suspicious_events
-        WHERE session_id = ?
-        """,
+        "SELECT severity FROM suspicious_events WHERE session_id = ?",
         (session_id,),
     ).fetchall()
 
@@ -305,9 +269,7 @@ def submit_exam(exam_id, session_id):
     risk_score = min(
         100.0,
         sum(
-            severity_weights.get(
-                e["severity"].lower(), 10.0
-            )
+            severity_weights.get(e["severity"].lower(), 10.0)
             for e in events
         )
     )
@@ -315,11 +277,8 @@ def submit_exam(exam_id, session_id):
     db.execute(
         """
         UPDATE exam_sessions
-        SET end_time = ?,
-            score = ?,
-            total_questions = ?,
-            status = 'completed',
-            risk_score = ?
+        SET end_time = ?, score = ?, total_questions = ?,
+            status = 'completed', risk_score = ?
         WHERE id = ?
         """,
         (
@@ -327,7 +286,7 @@ def submit_exam(exam_id, session_id):
             score,
             len(questions),
             risk_score,
-            session_id,
+            session_id
         ),
     )
 
