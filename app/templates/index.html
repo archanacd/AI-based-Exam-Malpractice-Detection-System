@@ -1,32 +1,88 @@
 {% extends "base.html" %}
-{% block title %}Home - AI Exam Proctoring System{% endblock %}
-{% block content %}
-<div class="card" style="text-align: center; padding: 3rem 1.5rem;">
-  <h1 style="font-size: 2rem; margin-bottom: 0.75rem;">AI-Based Online Examination Malpractice Detection System</h1>
-  <p style="color: var(--muted); max-width: 680px; margin: 0 auto 1.75rem;">
-    Real-time computer vision and machine learning proctoring powered by OpenCV, MediaPipe, and scikit-learn.
-    Monitors face presence, multiple faces, head pose, and gaze direction during online examinations.
-  </p>
-  <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Student Registration</a>
-    <a href="{{ url_for('auth.login') }}" class="btn btn-outline">Login (Student / Admin)</a>
-  </div>
-</div>
 
-<div class="grid-2">
-  <div class="card">
-    <h3>For Students</h3>
-    <p style="color: var(--muted); margin-top: 0.5rem;">
-      Register with your Student ID, access your examination dashboard, complete timed multiple-choice exams,
-      and view your submitted scores.
+{% block title %}Home - ExamGuard AI{% endblock %}
+
+{% block content %}
+
+<section class="hero-section">
+  <div class="hero-content">
+    <span class="hero-tag">✦ AI-POWERED PROCTORING SYSTEM</span>
+
+    <h1>
+      AI-Based Online Examination
+      <span>Malpractice Detection System</span>
+    </h1>
+
+    <p>
+      Real-time computer vision and machine learning proctoring
+      powered by OpenCV, MediaPipe, and scikit-learn. Making
+      online examinations smarter, safer, and fairer.
     </p>
+
+    <div class="hero-actions">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+        Student Registration →
+      </a>
+
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline">
+        Login (Student / Admin) →
+      </a>
+    </div>
+
+    <div class="hero-trust">
+      <span>🛡️ Secure</span>
+      <span>⚡ Real-Time Monitoring</span>
+      <span>🤖 AI Detection</span>
+    </div>
   </div>
-  <div class="card">
-    <h3>For Administrators</h3>
-    <p style="color: var(--muted); margin-top: 0.5rem;">
-      Monitor student exam sessions, inspect real-time AI-detected suspicious events, and review risk scores
-      from a centralized dashboard.
-    </p>
+
+  <div class="hero-visual">
+    <div class="visual-glow"></div>
+    <div class="student-placeholder">
+      <img src="{{ url_for('static', filename='images/examguard_3d_student_hero.png') }}"
+        alt="3D student using a laptop" class="student-hero-image">
+      <span class="laptop-emoji">💻</span>
+      <div class="monitor-card">
+        <span class="monitor-dot"></span>
+        <strong>AI Monitoring</strong>
+        <p>✓ Face presence</p>
+        <p>✓ Single person</p>
+        <p>✓ Gaze monitoring</p>
+      </div>
+    </div>
   </div>
-</div>
+</section>
+
+<section class="feature-section">
+  <div class="feature-card student-card">
+    <div class="feature-icon">🎓</div>
+    <div>
+      <h2>For Students</h2>
+      <p>
+        Register with your student details, access your examination
+        dashboard, complete timed multiple-choice exams, and view
+        your submitted scores.
+      </p>
+      <a href="{{ url_for('auth.register') }}" class="feature-link">
+        Get Started →
+      </a>
+    </div>
+  </div>
+
+  <div class="feature-card admin-card">
+    <div class="feature-icon">📊</div>
+    <div>
+      <h2>For Administrators</h2>
+      <p>
+        Monitor student exam sessions, inspect AI-detected
+        suspicious events, and review examination results
+        from the dashboard.
+      </p>
+      <a href="{{ url_for('auth.login') }}" class="feature-link">
+        Admin Login →
+      </a>
+    </div>
+  </div>
+</section>
+
 {% endblock %}

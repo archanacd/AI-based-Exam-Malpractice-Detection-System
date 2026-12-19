@@ -12,3 +12,5 @@ uploads/
 
 instance/*.bak
 instance/*.jpg
+
+.venv312/

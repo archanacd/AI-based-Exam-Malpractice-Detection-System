@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Home - AI Exam Proctoring System{% endblock %}
+{% block content %}
+<div class="card" style="text-align: center; padding: 3rem 1.5rem;">
+  <h1 style="font-size: 2rem; margin-bottom: 0.75rem;">AI-Based Online Examination Malpractice Detection System</h1>
+  <p style="color: var(--muted); max-width: 680px; margin: 0 auto 1.75rem;">
+    Real-time computer vision and machine learning proctoring powered by OpenCV, MediaPipe, and scikit-learn.
+    Monitors face presence, multiple faces, head pose, and gaze direction during online examinations.
+  </p>
+  <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Student Registration</a>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-outline">Login (Student / Admin)</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>For Students</h3>
+    <p style="color: var(--muted); margin-top: 0.5rem;">
+      Register with your Student ID, access your examination dashboard, complete timed multiple-choice exams,
+      and view your submitted scores.
+    </p>
+  </div>
+  <div class="card">
+    <h3>For Administrators</h3>
+    <p style="color: var(--muted); margin-top: 0.5rem;">
+      Monitor student exam sessions, inspect real-time AI-detected suspicious events, and review risk scores
+      from a centralized dashboard.
+    </p>
+  </div>
+</div>
+{% endblock %}
