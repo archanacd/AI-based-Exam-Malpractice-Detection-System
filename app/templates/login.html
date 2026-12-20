@@ -1,21 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Login - AI Exam Proctoring System{% endblock %}
+{% block title %}Login - ExamGuard AI{% endblock %}
 {% block content %}
-<div class="card" style="max-width: 440px; margin: 2rem auto;">
-  <h2 style="margin-bottom: 1.25rem;">Login</h2>
-  <form method="POST" action="{{ url_for('auth.login') }}">
-    <div class="form-group">
-      <label for="email">Email Address</label>
-      <input type="email" id="email" name="email" required placeholder="you@example.com">
+
+<div class="registration-wrapper">
+  <div class="registration-card">
+
+    <div class="registration-heading">
+      <h2>Welcome Back!</h2>
+      <p>Login to your ExamGuard AI account.</p>
     </div>
-    <div class="form-group">
-      <label for="password">Password</label>
-      <input type="password" id="password" name="password" required placeholder="Enter your password">
-    </div>
-    <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
-  </form>
-  <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--muted); text-align: center;">
-    New student? <a href="{{ url_for('auth.register') }}">Register here</a>
-  </p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" required placeholder="you@example.com">
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required placeholder="Enter your password">
+      </div>
+
+      <button type="submit" class="btn btn-primary registration-submit">
+        Login
+      </button>
+
+    </form>
+
+    <p class="registration-footer">
+      New student?
+      <a href="{{ url_for('auth.register') }}">Register here</a>
+    </p>
+
+  </div>
 </div>
+
 {% endblock %}

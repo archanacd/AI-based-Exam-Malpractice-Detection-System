@@ -1,14 +1,14 @@
 :root {
-  --bg: #070d25;
-  --surface: #111c3a;
-  --primary: #7655ff;
-  --primary-dark: #4d55e8;
-  --danger: #ef5b70;
-  --warning: #f0b44d;
-  --success: #36c995;
-  --text: #f4f5ff;
-  --muted: #b4bfdc;
-  --border: rgba(125, 145, 255, 0.25);
+  --bg: #f4f7fc;
+  --surface: #ffffff;
+  --primary: #2457d6;
+  --primary-dark: #1742a0;
+  --danger: #dc3545;
+  --warning: #e9a23b;
+  --success: #159765;
+  --text: #172b4d;
+  --muted: #64748b;
+  --border: #dce5f3;
   --radius: 18px;
 }
 
@@ -24,10 +24,7 @@ html {
 
 body {
   font-family: Inter, 'Segoe UI', system-ui, sans-serif;
-  background:
-    radial-gradient(ellipse at 85% 15%, rgba(74, 64, 210, .22), transparent 38%),
-    radial-gradient(ellipse at 5% 70%, rgba(35, 100, 255, .13), transparent 35%),
-    var(--bg);
+  background: #f4f7fc;
   color: var(--text);
   line-height: 1.6;
   min-height: 100vh;
@@ -39,8 +36,8 @@ body {
 /* NAVIGATION */
 
 .navbar {
-  background: rgba(8, 15, 43, .92);
-  border-bottom: 1px solid var(--border);
+  background: #ffffff;
+  border-bottom: 1px solid #dce5f3;
   padding: 1rem 3rem;
   display: flex;
   justify-content: space-between;
@@ -48,8 +45,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
-  backdrop-filter: blur(18px);
-  box-shadow: 0 8px 35px rgba(0, 0, 0, .2);
+  box-shadow: 0 4px 18px rgba(30, 64, 120, 0.08);
 }
 
 .nav-brand {
@@ -98,20 +94,21 @@ body {
   gap: 2rem;
   min-height: 480px;
   padding: 3rem 2rem;
-  border: 1px solid rgba(118, 115, 255, .23);
+  border: 1px solid #dce7fa;
   border-radius: 26px;
-  background:
-    radial-gradient(circle at 80% 40%, rgba(48, 100, 255, .2), transparent 35%),
-    linear-gradient(125deg, #10183c, #101b42 55%, #17164a);
-  box-shadow: 0 20px 65px rgba(0, 0, 0, .3);
+  background: linear-gradient(120deg, #ffffff, #edf4ff);
+  box-shadow: 0 15px 45px rgba(37, 87, 214, 0.10);
   overflow: hidden;
   position: relative;
   animation: fadeUp .8s ease both;
 }
 
-.hero-content {
-  position: relative;
-  z-index: 2;
+.hero-content h1 span {
+  display: block;
+  background: linear-gradient(90deg, #1742a0, #2457d6, #39a5e8);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 .hero-tag {
@@ -144,7 +141,7 @@ body {
 }
 
 .hero-content>p {
-  color: #c0c9e4;
+  color: #526580;
   font-size: 1.04rem;
   max-width: 590px;
   margin-bottom: 1.6rem;
@@ -199,8 +196,9 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 24px;
-  background: linear-gradient(145deg, rgba(65, 93, 195, .18), rgba(133, 62, 255, .12));
-  border: 1px solid rgba(126, 145, 255, .25);
+  background: linear-gradient(145deg, #eaf2ff, #ffffff);
+  border: 1px solid #d6e4fa;
+  box-shadow: 0 12px 35px rgba(36, 87, 214, 0.08);
 }
 
 .student-emoji {
@@ -224,17 +222,17 @@ body {
   right: 12px;
   z-index: 3;
   padding: 1rem;
-  border: 1px solid #579cff;
+  border: 1px solid #d5e2f7;
   border-radius: 15px;
-  background: rgba(10, 25, 65, .9);
-  box-shadow: 0 0 25px rgba(54, 123, 255, .2);
-  color: white;
+  background: #ffffff;
+  box-shadow: 0 8px 25px rgba(36, 87, 214, 0.12);
+  color: #172b4d;
   font-size: .88rem;
 }
 
 .monitor-card p {
   margin-top: .4rem;
-  color: #8ff0c4;
+  color: #159765;
 }
 
 .monitor-dot {
@@ -257,53 +255,25 @@ body {
 }
 
 .feature-card {
-  min-height: 230px;
-  padding: 2rem;
-  border-radius: 22px;
-  border: 1px solid rgba(102, 139, 255, .55);
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  background: linear-gradient(130deg, rgba(36, 72, 160, .42), rgba(23, 29, 76, .8));
-  box-shadow: 0 12px 35px rgba(0, 0, 0, .2);
+  background: #ffffff;
+  border: 1px solid #dce5f3;
+  border-radius: 20px;
+  padding: 1.6rem;
+  box-shadow: 0 8px 25px rgba(36, 87, 214, 0.07);
   transition: transform .3s ease, box-shadow .3s ease;
-  animation: fadeUp .9s ease both;
 }
 
 .feature-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 18px 40px rgba(67, 92, 255, .22);
+  transform: translateY(-7px);
+  box-shadow: 0 15px 35px rgba(36, 87, 214, 0.14);
 }
 
-.student-card {
-  border-color: rgba(168, 89, 255, .6);
-}
-
-.admin-card {
-  border-color: rgba(65, 165, 255, .6);
-}
-
-.feature-icon {
-  flex-shrink: 0;
-  width: 65px;
-  height: 65px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #704bff, #267aff);
-  font-size: 2rem;
-  box-shadow: 0 0 25px rgba(99, 90, 255, .35);
-}
-
-.feature-card h2 {
-  font-size: 1.45rem;
-  margin-bottom: .6rem;
+.feature-card h3 {
+  color: #1742a0;
 }
 
 .feature-card p {
-  color: #c0cbe5;
-  font-size: .95rem;
-  margin-bottom: 1rem;
+  color: #64748b;
 }
 
 .feature-link {
@@ -332,27 +302,23 @@ body {
 
 /* BUTTONS */
 
+button,
 .btn {
-  display: inline-block;
-  padding: .65rem 1.25rem;
-  border-radius: 10px;
+  background: linear-gradient(135deg, #2457d6, #1742a0);
+  color: #ffffff;
   border: none;
-  font-weight: 650;
-  font-size: .95rem;
+  border-radius: 12px;
+  padding: 0.8rem 1.5rem;
+  font-weight: 600;
   cursor: pointer;
-  text-decoration: none;
-  transition: all .25s ease;
+  transition: all 0.3s ease;
+  box-shadow: 0 5px 15px rgba(36, 87, 214, 0.18);
 }
 
-.btn-primary {
-  background: linear-gradient(110deg, #a52cff, #6256ff, #258cff);
-  color: #fff;
-  box-shadow: 0 5px 20px rgba(112, 75, 255, .3);
-}
-
-.btn-primary:hover {
+button:hover,
+.btn:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 28px rgba(112, 75, 255, .55);
+  box-shadow: 0 9px 22px rgba(36, 87, 214, 0.28);
 }
 
 .btn-danger {
@@ -758,4 +724,642 @@ video#webcam {
     max-width: 290px;
     max-height: 300px;
   }
+}
+
+input,
+select,
+textarea {
+  background: #ffffff;
+  color: #172b4d;
+  border: 1px solid #cbd8ec;
+  border-radius: 10px;
+  padding: 12px 14px;
+  transition: all 0.25s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: #2457d6;
+  box-shadow: 0 0 0 4px rgba(36, 87, 214, 0.12);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8;
+}
+
+input[type="password"] {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff;
+}
+
+input[type="password"]::placeholder {
+  color: #aebed6 !important;
+}
+
+/* Student registration form labels */
+label,
+.form-group label {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  font-weight: 500;
+}
+
+/* Improve dashboard table readability */
+table th {
+  color: #ffffff !important;
+  font-weight: 700;
+}
+
+table td {
+  color: #ffffff !important;
+}
+
+table tbody tr:hover td {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Registration form text */
+form label,
+.form-group label {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+.auth-title,
+.form-title,
+.auth-card h1,
+.auth-card h2 {
+  color: #ffffff !important;
+}
+
+/* Registration and login text visibility */
+.auth-card h1,
+.auth-card h2,
+.auth-card h3,
+.auth-card label,
+.auth-card p,
+.auth-card a,
+.auth-form h1,
+.auth-form h2,
+.auth-form label,
+.auth-form p,
+.auth-form a {
+  color: #ffffff !important;
+}
+
+/* Make secondary text readable */
+.auth-card p,
+.auth-form p {
+  color: #e2eaf8 !important;
+}
+
+/* Login and registration links */
+.auth-card a,
+.auth-form a {
+  color: #ffffff !important;
+  text-decoration: underline;
+}
+
+.auth-card a:hover,
+.auth-form a:hover {
+  color: #8db8ff !important;
+}
+
+/* Login and registration headings */
+.auth-card h1,
+.auth-card h2,
+.auth-form h1,
+.auth-form h2 {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Admin dashboard heading visibility */
+.admin-dashboard h2,
+.admin-dashboard h3 {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Admin dashboard labels */
+.admin-dashboard label {
+  color: #ffffff !important;
+}
+
+/* Admin table headings */
+.admin-dashboard table th {
+  color: #ffffff !important;
+}
+
+/* Admin card text */
+.admin-dashboard .card {
+  color: #ffffff;
+}
+
+/* ===== ExamGuard AI Registration Page ===== */
+
+.registration-wrapper {
+  min-height: 80vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+  background: #f4f7fc;
+}
+
+.registration-card {
+  width: 100%;
+  max-width: 490px;
+  padding: 35px;
+  background: #ffffff;
+  border: 1px solid #dce5f3;
+  border-radius: 22px;
+  box-shadow: 0 15px 45px rgba(36, 87, 214, 0.12);
+}
+
+.registration-heading {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.registration-heading h2 {
+  color: #1742a0;
+  font-size: 27px;
+  margin-bottom: 8px;
+}
+
+.registration-heading p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.registration-card .form-group {
+  margin-bottom: 18px;
+}
+
+.registration-card label {
+  display: block;
+  color: #172b4d;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.registration-card input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  background: #f8faff;
+  color: #172b4d;
+  border: 1px solid #cbd8ec;
+  border-radius: 10px;
+}
+
+.registration-card input:focus {
+  outline: none;
+  border-color: #2457d6;
+  box-shadow: 0 0 0 4px rgba(36, 87, 214, 0.12);
+}
+
+.registration-submit {
+  width: 100%;
+  margin-top: 10px;
+  padding: 14px;
+  background: linear-gradient(135deg, #2457d6, #1742a0);
+  color: #ffffff;
+  border: none;
+  border-radius: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .3s ease;
+}
+
+.registration-submit:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(36, 87, 214, 0.25);
+}
+
+.registration-footer {
+  margin-top: 22px;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.registration-footer a {
+  color: #2457d6;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.registration-footer a:hover {
+  text-decoration: underline;
+}
+
+/* ===== EXAMGUARD AI ADMIN DASHBOARD ===== */
+
+.admin-dashboard {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 30px;
+  color: #172b4d;
+}
+
+.admin-dashboard h2,
+.admin-dashboard h3 {
+  color: #1742a0;
+}
+
+.admin-dashboard .card {
+  background: #ffffff;
+  border: 1px solid #dce5f3;
+  border-radius: 18px;
+  padding: 25px;
+  margin: 25px 0;
+  box-shadow: 0 8px 25px rgba(36, 87, 214, 0.07);
+}
+
+.admin-dashboard .grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.admin-dashboard .stat-card {
+  background: linear-gradient(145deg, #ffffff, #edf4ff);
+  border: 1px solid #dce5f3;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 8px 22px rgba(36, 87, 214, 0.08);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+
+.admin-dashboard .stat-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 30px rgba(36, 87, 214, 0.14);
+}
+
+.admin-dashboard .stat-value {
+  color: #2457d6;
+  font-size: 2rem;
+  font-weight: 750;
+}
+
+.admin-dashboard .stat-label {
+  color: #64748b;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.admin-dashboard label {
+  color: #172b4d;
+}
+
+.admin-dashboard input,
+.admin-dashboard select {
+  background: #f8faff;
+  color: #172b4d;
+  border: 1px solid #cbd8ec;
+  border-radius: 9px;
+}
+
+.admin-dashboard input:focus,
+.admin-dashboard select:focus {
+  outline: none;
+  border-color: #2457d6;
+  box-shadow: 0 0 0 3px rgba(36, 87, 214, 0.12);
+}
+
+.admin-dashboard table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.admin-dashboard th {
+  background: #edf4ff;
+  color: #1742a0;
+  font-weight: 700;
+  padding: 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-dashboard td {
+  color: #334155;
+  padding: 13px 14px;
+  border-bottom: 1px solid #e5ebf5;
+}
+
+.admin-dashboard tbody tr:hover {
+  background: #f5f8ff;
+}
+
+.admin-dashboard .btn-outline {
+  color: #2457d6;
+  border: 1px solid #2457d6;
+  background: #ffffff;
+}
+
+.admin-dashboard .btn-outline:hover {
+  background: #edf4ff;
+}
+
+@media (max-width: 900px) {
+  .admin-dashboard .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-dashboard {
+    padding: 15px;
+  }
+
+  .admin-dashboard .grid-4 {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-dashboard .card {
+    padding: 16px;
+  }
+}
+
+
+/* =========================================
+   EXAMGUARD AI - GLOBAL READABILITY FIX
+   White + Royal Blue Theme
+========================================= */
+
+:root {
+  --bg: #f4f7fc;
+  --surface: #ffffff;
+  --primary: #2457d6;
+  --primary-dark: #1742a0;
+  --text: #172b4d;
+  --muted: #526580;
+  --border: #dce5f3;
+}
+
+body {
+  background: #f4f7fc !important;
+  color: #172b4d !important;
+}
+
+/* All general cards */
+.card,
+.stat-card,
+.feature-card,
+.admin-dashboard .card {
+  background: #ffffff !important;
+  color: #172b4d !important;
+  border: 1px solid #dce5f3 !important;
+  box-shadow: 0 8px 25px rgba(36, 87, 214, .08);
+}
+
+/* Headings and paragraphs */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.card p,
+.card span,
+.admin-dashboard p,
+.admin-dashboard span {
+  color: #172b4d !important;
+}
+
+/* Form labels */
+label,
+.form-group label,
+form label,
+.admin-dashboard label {
+  display: block !important;
+  color: #172b4d !important;
+  -webkit-text-fill-color: #172b4d !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  font-weight: 700 !important;
+}
+
+/* All input fields */
+input,
+select,
+textarea,
+.form-group input,
+.admin-dashboard input,
+.admin-dashboard select {
+  background: #f8faff !important;
+  color: #172b4d !important;
+  -webkit-text-fill-color: #172b4d !important;
+  border: 1px solid #cbd8ec !important;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 15px;
+}
+
+/* Placeholder text */
+input::placeholder,
+textarea::placeholder {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  opacity: 1 !important;
+}
+
+/* Password fields */
+input[type="password"] {
+  color: #172b4d !important;
+  -webkit-text-fill-color: #172b4d !important;
+  caret-color: #172b4d !important;
+}
+
+input[type="password"]::placeholder {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+}
+
+/* Chrome autofill */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #172b4d !important;
+  box-shadow: 0 0 0 1000px #f8faff inset !important;
+}
+
+/* Input focus */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none !important;
+  border-color: #2457d6 !important;
+  box-shadow: 0 0 0 4px rgba(36, 87, 214, .12) !important;
+}
+
+/* Links */
+a {
+  color: #2457d6;
+}
+
+a:hover {
+  color: #1742a0;
+}
+
+/* Tables */
+table {
+  background: #ffffff !important;
+  color: #172b4d !important;
+}
+
+table th,
+.admin-dashboard table th {
+  background: #edf4ff !important;
+  color: #1742a0 !important;
+}
+
+table td,
+.admin-dashboard table td {
+  background: #ffffff !important;
+  color: #334155 !important;
+}
+
+/* Buttons */
+button,
+.btn,
+.btn-primary {
+  background: linear-gradient(135deg, #2457d6, #1742a0) !important;
+  color: #ffffff !important;
+  border: none;
+}
+
+button:hover,
+.btn:hover {
+  filter: brightness(1.08);
+}
+
+/* Flash messages */
+.flash-success {
+  background: #e5f7ed !important;
+  color: #12643c !important;
+}
+
+.flash-danger {
+  background: #fff0f0 !important;
+  color: #b42318 !important;
+}
+
+.flash-warning {
+  background: #fff7e5 !important;
+  color: #8a5700 !important;
+}
+
+.flash-info {
+  background: #edf4ff !important;
+  color: #1742a0 !important;
+}
+
+/* ADMIN DASHBOARD - PROFESSIONAL ALERT BADGES */
+
+/* Alert count badges */
+.admin-dashboard .badge {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 50px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  border: 1px solid transparent;
+}
+
+/* High risk */
+.admin-dashboard .badge-high {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border-color: #fecaca !important;
+}
+
+/* Medium risk */
+.admin-dashboard .badge-medium {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-color: #fde68a !important;
+}
+
+/* Low risk / zero alerts */
+.admin-dashboard .badge-low {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border-color: #bbf7d0 !important;
+}
+
+/* Admin dashboard layout */
+.admin-dashboard {
+  color: #172b4d !important;
+}
+
+.admin-dashboard h1,
+.admin-dashboard h2,
+.admin-dashboard h3 {
+  color: #1742a0 !important;
+}
+
+/* Table improvements */
+.admin-dashboard table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.admin-dashboard table th {
+  background: #eaf1ff !important;
+  color: #1742a0 !important;
+  padding: 15px 12px;
+  font-weight: 750;
+}
+
+.admin-dashboard table td {
+  background: #ffffff !important;
+  color: #334155 !important;
+  padding: 14px 12px;
+  border-bottom: 1px solid #e5ebf5;
+}
+
+.admin-dashboard table tbody tr:hover td {
+  background: #f4f7ff !important;
+}
+
+/* Search and filter fields */
+.admin-dashboard input,
+.admin-dashboard select {
+  background: #ffffff !important;
+  color: #172b4d !important;
+  border: 1px solid #cbd8ec !important;
+  border-radius: 9px;
+  padding: 11px;
+}
+
+/* Navbar brand */
+.nav-brand {
+  color: #2457d6 !important;
+}
+
+/* Admin dashboard text */
+.admin-dashboard p,
+.admin-dashboard label,
+.admin-dashboard span {
+  color: #334155;
 }
